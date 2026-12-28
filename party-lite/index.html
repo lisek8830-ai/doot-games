@@ -49,12 +49,12 @@ by("network").onclick=function(){
  var timer=setTimeout(function(){finish(false,"Przekroczono czas 10 s");},10000);
  try{socket=new WebSocket("wss://relay.clasp.to");socket.onopen=function(){finish(true,"Otwarte połączenie WSS");};socket.onerror=function(){finish(false,"Błąd połączenia WSS");};socket.onclose=function(){finish(false,"Połączenie zamknięte");};}catch(e){finish(false,"Błąd: "+e.message);}
  function checkClasp(){
-  var script=document.createElement("script");var client=null;var ended=false;var off=null;var address="/party-arena-diagnostic/"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  var script=document.createElement("script");var client=null;var sender=null;var ended=false;var off=null;var address="/party-arena-diagnostic/"+Date.now()+"-"+Math.random().toString(36).slice(2);
   var timeout=setTimeout(function(){complete(false,"Brak odpowiedzi biblioteki lub serwera");},15000);
-  function complete(ok,detail){if(ended)return;ended=true;clearTimeout(timeout);result("Odczyt i zapis CLASP","roundtrip",ok?"ok":"no",detail);try{if(off)off();if(client)client.close();}catch(e){}active=false;button.disabled=false;}
+  function complete(ok,detail){if(ended)return;ended=true;clearTimeout(timeout);result("Odczyt i zapis CLASP","roundtrip",ok?"ok":"no",detail);try{if(off)off();if(client)client.close();if(sender)sender.close();}catch(e){}active=false;button.disabled=false;}
   script.src="https://cdn.jsdelivr.net/npm/@clasp-to/core@4.3.2/dist/index.global.js";script.onerror=function(){complete(false,"Nie załadowano biblioteki CLASP");};
   script.onload=function(){if(ended)return;try{if(!window.CLASP||!CLASP.Clasp){complete(false,"Biblioteka nie uruchomiła się");return;}client=new CLASP.Clasp("wss://relay.clasp.to",{name:"party-arena-diagnostic",reconnect:false});
-   client.connect().then(function(){if(ended)return;off=client.on(address,function(value){if(value==="test-pl")complete(true,"Odebrano testowy komunikat");});setTimeout(function(){if(!ended)client.set(address,"test-pl",{ttl:Date.now()+60000,absolute:true});},500);}).catch(function(e){complete(false,"Błąd klienta CLASP");});
+   sender=new CLASP.Clasp("wss://relay.clasp.to",{name:"party-arena-diagnostic-sender",reconnect:false});client.connect().then(function(){if(ended)return;off=client.on(address,function(value){if(value==="test-pl")complete(true,"Odebrano komunikat z drugiego klienta");});return sender.connect();}).then(function(){setTimeout(function(){if(!ended){try{sender.set(address,"test-pl",{ttl:60,absolute:true});}catch(e){complete(false,"Błąd wysyłania");}}},500);}).catch(function(e){complete(false,"Błąd klienta CLASP");});
   }catch(e){complete(false,"Niezgodność klienta: "+e.message);}};
   document.head.appendChild(script);
  }

@@ -1,0 +1,9 @@
+{
+  "name": "party-arena-pl",
+  "compatibility_date": "2026-12-28",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./party-lite",
+    "html_handling": "auto-trailing-slash"
+  }
+}

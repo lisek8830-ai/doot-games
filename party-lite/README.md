@@ -6,3 +6,6 @@ Wdrożenie: npx wrangler deploy --config wrangler.party.jsonc. Migrations v1 two
 
 ## Wersja 0.2 — tryb solo
 Przycisk Zagraj sam tworzy prywatny pokój treningowy z graczem i dwoma oznaczonymi botami. Ten sam silnik rund i punktacji, bez konieczności drugiego telefonu. Boty wybierają odpowiedzi losowo (quiz z 50% szansą poprawnej odpowiedzi, szacowanie w pobliżu prawidłowej wartości). Do pokoju solo nie można dołączyć kodem. Testy symulowane obejmują wszystkie cztery gry, pięć rund, ranking, powrót do lobby i blokadę dołączania obcych graczy. Brak testu live tej wersji.
+
+## Wersja 0.3 — poziomy, pytania i wygląd
+96 pytań quizowych (24 łatwe, 36 średnich, 36 trudnych), 42 szacowania (12/15/15), po 10 rund głosowania i Kto z nas:. 158 łącznie. Quiz i szacowanie mają cztery ustawienia, domyślnie średni. Quiz do 20 rund. Nie powtarza zagadek w obrębie wybranego trybu i poziomu aż do wyczerpania puli. Nowe pytania i szacowania mają wyjaśnienia po ujawnieniu odpowiedzi. Interfejs TV-first z kolorowymi kafelkami, czytelnymi polami i paskiem czasu, nadal bez Vue/WebGL. Testy: symulowane cztery gry multiplayer i solo, wybór poziomu, brak powtórek w dwóch kolejnych quizach, ujawnianie wyjaśnienia dopiero po zakończeniu pytania oraz 20 rund. Nie przeprowadzono testu fizycznego M47 ani testu live tej wersji.

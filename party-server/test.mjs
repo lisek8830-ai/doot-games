@@ -51,3 +51,20 @@ for(const mode of ["quiz","estimate","choice","who"]){
 }
 assert.equal((await call("POST",sb+"action",{action:"lobby"},st)).body.phase,"lobby");
 console.log("PASS: solo room with two bots, privacy, four complete games, scoring, next round and lobby.");
+const difficultyRoom=await call("POST","/api/rooms",{solo:true});assert.equal(difficultyRoom.status,200);const db="/api/rooms/"+difficultyRoom.body.state.code+"/",dt=difficultyRoom.body.token;
+let d=await call("POST",db+"action",{action:"start",mode:"quiz",difficulty:"hard",count:5,seconds:30},dt);
+assert.equal(d.body.question.level,"hard");assert.equal(d.body.difficulty,"hard");assert.equal(d.body.result,null);assert.equal("explanation" in d.body.question,false);
+const seen=new Set();
+for(let gameNumber=0;gameNumber<2;gameNumber++){
+ if(gameNumber)d=await call("POST",db+"action",{action:"start",mode:"quiz",difficulty:"hard",count:5},dt);
+ for(let i=0;i<5;i++){
+  assert.equal(d.body.question.level,"hard");assert.equal(seen.has(d.body.question.prompt),false);seen.add(d.body.question.prompt);
+  const inner=await rooms.get(difficultyRoom.body.state.code).ctx.storage.get("room");
+  let answer=await call("POST",db+"action",{action:"answer",value:inner.rounds[i].correct,roundId:d.body.roundId},dt);
+  assert.equal(answer.body.phase,"reveal");assert.ok(answer.body.result.explanation.length>0);
+  d=await call("POST",db+"action",{action:"next"},dt);
+ }assert.equal(d.body.phase,"finished");
+}
+d=await call("POST",db+"action",{action:"start",mode:"quiz",difficulty:"medium",count:20},dt);
+assert.equal(d.body.total,20);assert.equal(d.body.question.level,"medium");
+console.log("PASS: harder question levels, 20-round quiz, no repeats over two games, explanations hidden until reveal.");

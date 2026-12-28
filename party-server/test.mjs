@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import {webcrypto} from "node:crypto";
+class DurableObject{constructor(ctx,env){this.ctx=ctx;this.env=env;}}
+class Storage{constructor(){this.map=new Map();}async get(k){const v=this.map.get(k);return v===undefined?undefined:structuredClone(v);}async put(k,v){this.map.set(k,structuredClone(v));}async transaction(fn){return fn(this);}async setAlarm(n){this.alarmAt=n;}async deleteAll(){this.map.clear();}}
+const path=process.argv[2]||"party-worker.mjs",source=fs.readFileSync(path,"utf8").replace('import { DurableObject } from "cloudflare:workers";','').replace("export class PartyRoom","class PartyRoom").replace("export default {","const worker={")+"\nthis.PartyRoom=PartyRoom;this.worker=worker;";
+const context={DurableObject,crypto:webcrypto,Response,Request,URL,console,structuredClone};vm.runInNewContext(source,context);
+const rooms=new Map();const env={ROOMS:{idFromName(c){return c;},get(c){if(!rooms.has(c))rooms.set(c,new context.PartyRoom({storage:new Storage()},{}));return rooms.get(c);}},ASSETS:{fetch(){return new Response("static");}}};
+async function call(method,url,payload,token){const headers={};if(token)headers.authorization="Bearer "+token;if(payload!==undefined)headers["content-type"]="application/json";const response=await context.worker.fetch(new Request("https://example.test"+url,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload)}),env);return {status:response.status,body:await response.json()};}
+const created=await call("POST","/api/rooms",{});assert.equal(created.status,200);const host=created.body.token,code=created.body.state.code,base="/api/rooms/"+code+"/";assert.equal(code.length,6);
+assert.equal((await call("GET",base+"state")).status,401);
+const a=await call("POST",base+"join",{name:"Ala"}),b=await call("POST",base+"join",{name:"Bartek"});
+assert.equal(a.status,200);assert.equal(b.status,200);assert.equal((await call("POST",base+"join",{name:"ala"})).status,409);
+const pa=a.body.token,pb=b.body.token;
+assert.equal((await call("POST",base+"action",{action:"start",mode:"quiz"},pa)).status,403);
+let current=await call("POST",base+"action",{action:"start",mode:"quiz",count:5,seconds:30},host);
+assert.equal(current.status,200);assert.equal(current.body.phase,"question");assert.equal("correct" in current.body.question,false);assert.equal(current.body.result,null);
+const storage=rooms.get(code).ctx.storage;
+const internal=await storage.get("room"),right=internal.rounds[0].correct;
+const answer=(token,value,roundId=current.body.roundId)=>call("POST",base+"action",{action:"answer",value,roundId},token);
+let first=await answer(pa,right);assert.equal(first.body.answered,1);
+let duplicate=await answer(pa,(right+1)%4);assert.equal(duplicate.body.me.answer,right);
+assert.equal((await answer(pb,right,"wrong-round")).status,409);
+let result=await answer(pb,(right+1)%4);assert.equal(result.body.phase,"reveal");assert.equal(result.body.result.right,right);assert.equal(result.body.players.find(p=>p.name==="Ala").score,100);
+assert.equal((await answer(pa,right)).status,409);
+for(let i=1;i<5;i++){current=await call("POST",base+"action",{action:"next"},host);assert.equal(current.body.phase,"question");await call("POST",base+"action",{action:"reveal"},host);}
+current=await call("POST",base+"action",{action:"next"},host);assert.equal(current.body.phase,"finished");
+current=await call("POST",base+"action",{action:"start",mode:"estimate"},host);const s=await storage.get("room"),correct=s.rounds[0].correct;
+await answer(pa,correct);result=await answer(pb,correct+10);assert.equal(result.body.result.right,correct);assert.equal(result.body.players.find(p=>p.name==="Ala").score,200);
+for(let i=1;i<5;i++){await call("POST",base+"action",{action:"next"},host);await call("POST",base+"action",{action:"reveal"},host);}await call("POST",base+"action",{action:"next"},host);
+for(const mode of ["choice","who"]){current=await call("POST",base+"action",{action:"start",mode,count:5},host);assert.equal(current.body.phase,"question");await answer(pa,0);result=await answer(pb,0);assert.equal(result.body.phase,"reveal");assert.equal(result.body.result.right[0],0);for(let i=1;i<5;i++){await call("POST",base+"action",{action:"next"},host);await call("POST",base+"action",{action:"reveal"},host);}await call("POST",base+"action",{action:"next"},host);}
+current=await call("POST",base+"action",{action:"start",mode:"quiz"},host);
+const expired=await storage.get("room");expired.deadline=Date.now()-1;await storage.put("room",expired);const timed=await call("GET",base+"state",undefined,pa);assert.equal(timed.body.phase,"reveal");
+console.log("PASS: creation, two players, host permissions, hidden correct answer, duplicate answer, stale round, scores, four games, five rounds, expiry timer.");

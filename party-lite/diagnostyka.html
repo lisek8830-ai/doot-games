@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Party Arena PL — test telewizora</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111b2b;color:#f5f7fb;font:20px Arial,sans-serif}
+main{width:90%;max-width:1080px;margin:32px auto}h1{font-size:48px;margin:0 0 8px}h2{font-size:28px;margin:0 0 16px}
+p{line-height:1.45;color:#c1d0e3} .panel{background:#1b293e;border:1px solid #334661;border-radius:12px;padding:24px;margin:20px 0}
+button{background:#c9f269;color:#14251b;border:3px solid transparent;border-radius:8px;font:bold 20px Arial,sans-serif;padding:14px 20px;margin:5px;cursor:pointer}
+button:focus{outline:3px solid #fff;outline-offset:3px}button:disabled{opacity:.5}.secondary{background:#344661;color:#fff}
+.row{border-bottom:1px solid #354968;padding:12px 0;overflow:hidden}.row strong{float:right}.ok{color:#c9f269}.no{color:#ffb398}.wait{color:#a7c7ef}
+#question{font-size:32px;font-weight:bold}#answers button{display:inline-block;width:46%;min-height:60px;text-align:left}#status{min-height:30px}
+#agent{font-size:14px;word-break:break-all}footer{font-size:14px;color:#aab8ca}
+@media(max-width:600px){main{margin:16px auto}h1{font-size:32px}#answers button{width:96%}.panel{padding:16px}}
+</style>
+</head>
+<body><main>
+<h1>Party Arena PL</h1><p>Diagnostyka starszego telewizora oraz próbny quiz lokalny. To nie jest jeszcze pełna wersja multiplayer.</p>
+<section class="panel"><h2>Kompatybilność</h2><div id="checks"></div><p id="agent"></p>
+<button id="network" type="button">Sprawdź połączenie z grą</button><button class="secondary" id="copy" type="button">Pokaż raport</button>
+<pre id="report" style="white-space:pre-wrap;display:none;font:16px Arial,sans-serif"></pre></section>
+<section class="panel"><h2>Próbny quiz</h2><p id="score"></p><div id="question"></div><div id="answers"></div><p id="feedback" aria-live="polite"></p><button id="next" type="button" class="secondary" disabled>Następne pytanie</button></section>
+<footer>Projekt testowy Party Arena PL. Repozytorium bazowe: Doot Games (MIT). Ten ekran jest niezależnym prototypem zgodności.</footer>
+</main><script>
+(function(){
+"use strict";
+var by=function(id){return document.getElementById(id);};
+var checks={};var records=[];
+function result(name,key,state,detail){
+ var row=checks[key];
+ if(!row){row=document.createElement("div");row.className="row";var label=document.createElement("span");label.textContent=name;row.appendChild(label);var value=document.createElement("strong");row.appendChild(value);by("checks").appendChild(row);checks[key]=row;}
+ row.lastChild.textContent=detail;row.lastChild.className=state;records[key]=name+": "+detail;
+}
+result("JavaScript ES5 i DOM","dom","ok","Działa");
+result("WebSocket API","ws",typeof WebSocket==="function"?"ok":"no",typeof WebSocket==="function"?"Dostępne":"Brak");
+result("Proxy (wymagane przez Vue 3)","proxy",typeof Proxy==="function"?"ok":"no",typeof Proxy==="function"?"Dostępne":"Brak");
+result("Promise","promise",typeof Promise==="function"?"ok":"no",typeof Promise==="function"?"Dostępne":"Brak");
+result("Połączenie z CLASP","relay","wait","Nie sprawdzono");
+result("Odczyt i zapis CLASP","roundtrip","wait","Nie sprawdzono");
+by("agent").textContent=navigator.userAgent;
+var active=false;
+by("network").onclick=function(){
+ if(active)return;active=true;this.disabled=true;var button=this;
+ if(typeof WebSocket!=="function"){result("Połączenie z CLASP","relay","no","Brak WebSocket");active=false;button.disabled=false;return;}
+ var socket,done=false;
+ function finish(ok,detail){if(done)return;done=true;clearTimeout(timer);result("Połączenie z CLASP","relay",ok?"ok":"no",detail);if(socket){socket.onclose=null;try{socket.close();}catch(e){}}if(ok){checkClasp();}else{active=false;button.disabled=false;}}
+ var timer=setTimeout(function(){finish(false,"Przekroczono czas 10 s");},10000);
+ try{socket=new WebSocket("wss://relay.clasp.to");socket.onopen=function(){finish(true,"Otwarte połączenie WSS");};socket.onerror=function(){finish(false,"Błąd połączenia WSS");};socket.onclose=function(){finish(false,"Połączenie zamknięte");};}catch(e){finish(false,"Błąd: "+e.message);}
+ function checkClasp(){
+  var script=document.createElement("script");var client=null;var sender=null;var ended=false;var off=null;var address="/party-arena-diagnostic/"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  var timeout=setTimeout(function(){complete(false,"Brak odpowiedzi biblioteki lub serwera");},15000);
+  function complete(ok,detail){if(ended)return;ended=true;clearTimeout(timeout);result("Odczyt i zapis CLASP","roundtrip",ok?"ok":"no",detail);try{if(off)off();if(client)client.close();if(sender)sender.close();}catch(e){}active=false;button.disabled=false;}
+  script.src="https://cdn.jsdelivr.net/npm/@clasp-to/core@4.3.2/dist/index.global.js";script.onerror=function(){complete(false,"Nie załadowano biblioteki CLASP");};
+  script.onload=function(){if(ended)return;try{if(!window.CLASP||!CLASP.Clasp){complete(false,"Biblioteka nie uruchomiła się");return;}client=new CLASP.Clasp("wss://relay.clasp.to",{name:"party-arena-diagnostic",reconnect:false});
+   sender=new CLASP.Clasp("wss://relay.clasp.to",{name:"party-arena-diagnostic-sender",reconnect:false});client.connect().then(function(){if(ended)return;off=client.on(address,function(value){if(value==="test-pl")complete(true,"Odebrano komunikat z drugiego klienta");});return sender.connect();}).then(function(){setTimeout(function(){if(!ended){try{sender.set(address,"test-pl",{ttl:60,absolute:true});}catch(e){complete(false,"Błąd wysyłania");}}},500);}).catch(function(e){complete(false,"Błąd klienta CLASP");});
+  }catch(e){complete(false,"Niezgodność klienta: "+e.message);}};
+  document.head.appendChild(script);
+ }
+};
+by("copy").onclick=function(){var out=[];for(var key in records){if(Object.prototype.hasOwnProperty.call(records,key))out.push(records[key]);}out.push(navigator.userAgent);by("report").textContent=out.join("\n");by("report").style.display="block";};
+var data=[["Które miasto jest stolicą Polski?",["Łódź","Warszawa","Kraków","Gdańsk"],1],["Ile minut ma półtorej godziny?",["60","75","90","120"],2],["Która planeta jest najbliżej Słońca?",["Wenus","Ziemia","Mars","Merkury"],3],["Jaki kolor powstaje po zmieszaniu niebieskiej i żółtej farby?",["Zielony","Fioletowy","Pomarańczowy","Czerwony"],0],["Kto napisał Pana Tadeusza?",["Juliusz Słowacki","Adam Mickiewicz","Henryk Sienkiewicz","Bolesław Prus"],1]];
+var index=0,score=0,locked=false;
+function render(){locked=false;by("score").textContent="Pytanie "+(index+1)+" z "+data.length+" · Punkty: "+score;by("question").textContent=data[index][0];by("feedback").textContent="";by("answers").textContent="";by("next").disabled=true;
+ for(var i=0;i<data[index][1].length;i++){add(i);}
+ function add(i){var b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=data[index][1][i];b.onclick=function(){if(locked)return;locked=true;if(i===data[index][2]){score++;by("feedback").textContent="Dobra odpowiedź!";}else{by("feedback").textContent="Prawidłowa odpowiedź: "+data[index][1][data[index][2]];}var buttons=by("answers").getElementsByTagName("button");for(var j=0;j<buttons.length;j++)buttons[j].disabled=true;by("next").disabled=false;by("next").focus();};by("answers").appendChild(b);}}
+by("next").onclick=function(){if(index+1<data.length){index++;render();by("answers").getElementsByTagName("button")[0].focus();}else{by("question").textContent="Koniec quizu: "+score+" / "+data.length;by("answers").textContent="";by("feedback").textContent="";by("score").textContent="";this.textContent="Zagraj ponownie";this.onclick=function(){location.reload();};}};
+document.addEventListener("keydown",function(e){var k=e.keyCode;if(k!==37&&k!==38&&k!==39&&k!==40)return;var a=document.getElementsByTagName("button"),b=[];for(var i=0;i<a.length;i++){if(!a[i].disabled&&a[i].offsetWidth)b.push(a[i]);}var pos=b.indexOf(document.activeElement);if(b.length){b[(pos<0?0:(pos+(k===37||k===38?-1:1)+b.length)%b.length)].focus();e.preventDefault();}});
+render();
+})();
+</script></body></html>

@@ -1,72 +1,93 @@
-<!doctype html>
-<html lang="pl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Party Arena PL — test telewizora</title>
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111d32"><title>Party Arena PL</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111b2b;color:#f5f7fb;font:20px Arial,sans-serif}
-main{width:90%;max-width:1080px;margin:32px auto}h1{font-size:48px;margin:0 0 8px}h2{font-size:28px;margin:0 0 16px}
-p{line-height:1.45;color:#c1d0e3} .panel{background:#1b293e;border:1px solid #334661;border-radius:12px;padding:24px;margin:20px 0}
-button{background:#c9f269;color:#14251b;border:3px solid transparent;border-radius:8px;font:bold 20px Arial,sans-serif;padding:14px 20px;margin:5px;cursor:pointer}
-button:focus{outline:3px solid #fff;outline-offset:3px}button:disabled{opacity:.5}.secondary{background:#344661;color:#fff}
-.row{border-bottom:1px solid #354968;padding:12px 0;overflow:hidden}.row strong{float:right}.ok{color:#c9f269}.no{color:#ffb398}.wait{color:#a7c7ef}
-#question{font-size:32px;font-weight:bold}#answers button{display:inline-block;width:46%;min-height:60px;text-align:left}#status{min-height:30px}
-#agent{font-size:14px;word-break:break-all}footer{font-size:14px;color:#aab8ca}
-@media(max-width:600px){main{margin:16px auto}h1{font-size:32px}#answers button{width:96%}.panel{padding:16px}}
-</style>
-</head>
-<body><main>
-<h1>Party Arena PL</h1><p>Diagnostyka starszego telewizora oraz próbny quiz lokalny. To nie jest jeszcze pełna wersja multiplayer.</p>
-<section class="panel"><h2>Kompatybilność</h2><div id="checks"></div><p id="agent"></p>
-<button id="network" type="button">Sprawdź połączenie z grą</button><button class="secondary" id="copy" type="button">Pokaż raport</button>
-<pre id="report" style="white-space:pre-wrap;display:none;font:16px Arial,sans-serif"></pre></section>
-<section class="panel"><h2>Próbny quiz</h2><p id="score"></p><div id="question"></div><div id="answers"></div><p id="feedback" aria-live="polite"></p><button id="next" type="button" class="secondary" disabled>Następne pytanie</button></section>
-<footer>Projekt testowy Party Arena PL. Repozytorium bazowe: Doot Games (MIT). Ten ekran jest niezależnym prototypem zgodności.</footer>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101a2d;color:#f5f7fb;font:18px Arial,Helvetica,sans-serif}
+body{background:#101a2d}main{max-width:1180px;width:94%;margin:26px auto 36px}header{overflow:hidden;padding:0 6px 16px;border-bottom:1px solid #35445e;margin-bottom:20px}header h1{font-size:30px;margin:6px 0;float:left;letter-spacing:-.7px}header h1 span{color:#c9f269}header .link{float:right;margin-top:8px}a{color:#9db7ec}h2{font-size:34px;margin:0 0 14px;letter-spacing:-.6px}h3{font-size:21px;margin:0 0 10px}p{line-height:1.45;margin:8px 0;color:#c5d0e3}.muted{color:#aab8cf}.small{font-size:14px}.hero{text-align:center;padding:35px 20px 25px}.hero h2{font-size:54px}.panel{background:#1b2a43;border:1px solid #364a69;border-radius:12px;padding:24px;margin:15px 0}.columns{font-size:0}.column{display:inline-block;width:49%;margin:0 .5%;vertical-align:top;font-size:18px}
+button,input,select{font:inherit}button{cursor:pointer;background:#c9f269;color:#162616;border:2px solid transparent;border-radius:8px;font-weight:bold;padding:14px 20px;margin:5px 4px;line-height:1.22}button:focus,a:focus,input:focus,select:focus{outline:3px solid #fff;outline-offset:3px}button:disabled{opacity:.5;cursor:default}.secondary{background:#344868;color:#fff}.ghost{background:transparent;color:#c6d5f0;border-color:#53688b}.full{display:block;width:100%;margin:10px 0}.big{font-size:23px;padding:22px}.field{display:block;width:100%;background:#122039;color:#fff;border:1px solid #657d9c;border-radius:8px;padding:14px;margin:7px 0 15px}.field.code{text-transform:uppercase;letter-spacing:3px}.game{display:inline-block;vertical-align:top;width:48%;min-height:100px;margin:1%;text-align:left;background:#263a58;color:#fff;padding:19px;border:2px solid #4a6385}.game.selected{border-color:#c9f269;background:#2c483e}.game small{display:block;margin-top:7px;color:#c2d0e6;font-weight:normal;line-height:1.35}.ticket{text-align:center;background:#142339;border:1px solid #587393;border-radius:12px;padding:20px}.codeDisplay{color:#c9f269;font:bold 64px "Courier New",monospace;letter-spacing:7px;word-break:normal}.chips{margin-top:12px}.chip{display:inline-block;background:#334968;border-radius:18px;padding:7px 13px;margin:4px;color:#fff}.question{font-size:44px;line-height:1.18;margin:18px 0 22px}.answer{display:inline-block;vertical-align:top;width:48%;margin:1%;min-height:76px;text-align:left;background:#334969;color:#fff;font-size:24px}.correct{background:#c9f269;color:#14251b}.selected{border-color:#c9f269}.clock{display:inline-block;color:#c9f269;font-size:28px;font-weight:bold;float:right}.row{padding:10px 0;border-bottom:1px solid #435674;overflow:hidden}.row strong{float:right}.rank{color:#c9f269;font-weight:bold;margin-right:10px}.notice{padding:13px;border-radius:8px;background:#354461;color:#fff;margin:12px 0}.notice.error{background:#643c45;color:#ffe0de}.hide{display:none}.footer{margin-top:25px;font-size:13px;color:#aab8cf}.status{font-size:15px;color:#c4cfdf;margin:8px 0;min-height:19px}.good{color:#c9f269}.actions{margin-top:18px}.hostBar{overflow:hidden;margin-bottom:10px}.hostBar p{float:left}.hostBar button{float:right}
+@media(min-width:1000px){body.host main{max-width:1440px}body.host .panel{padding:28px}body.host .question{font-size:54px}body.host .answer{font-size:29px;min-height:88px}body.host .row{font-size:24px}}
+@media(max-width:680px){main{margin-top:13px;width:94%}header h1{font-size:24px}.hero{padding:12px 4px}.hero h2{font-size:36px}.column{width:100%;margin:0}.panel{padding:16px;margin:12px 0}.codeDisplay{font-size:46px;letter-spacing:4px}.question{font-size:30px}.answer,.game{width:98%;min-height:56px;font-size:20px}.game{min-height:74px}.big{font-size:20px;padding:16px}.clock{font-size:22px}.hostBar p,.hostBar button{float:none}h2{font-size:28px}}
+</style></head><body><main>
+<header><h1>Party Arena <span>PL</span></h1><a class="link small" href="/diagnostyka.html">Test TV</a></header>
+<div id="error" class="notice error hide" role="alert"></div><div id="net" class="status" aria-live="polite"></div><div id="app"></div>
+<footer class="footer">Wersja 0.1 · Bez konta · Pokoje wygasają po 8 godzinach. Używaj pseudonimu, nie danych osobowych. <a href="/LICENSE.txt">Licencja projektu bazowego</a></footer>
 </main><script>
 (function(){
 "use strict";
-var by=function(id){return document.getElementById(id);};
-var checks={};var records=[];
-function result(name,key,state,detail){
- var row=checks[key];
- if(!row){row=document.createElement("div");row.className="row";var label=document.createElement("span");label.textContent=name;row.appendChild(label);var value=document.createElement("strong");row.appendChild(value);by("checks").appendChild(row);checks[key]=row;}
- row.lastChild.textContent=detail;row.lastChild.className=state;records[key]=name+": "+detail;
+var app=document.getElementById("app"),err=document.getElementById("error"),net=document.getElementById("net");
+var session=null,state=null,pollTimer=null,pollBusy=false,actionBusy=false,chosen="quiz",count=5,seconds=30,lastKey="",serverOffset=0,seq=0;
+var STORAGE="party-arena-session-v1";
+function node(tag,text,cls){var el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=text;if(cls)el.className=cls;return el;}
+function add(parent,tag,text,cls){var el=node(tag,text,cls);parent.appendChild(el);return el;}
+function btn(parent,label,fn,cls,id){var el=add(parent,"button",label,cls);el.type="button";if(id)el.id=id;el.onclick=fn;return el;}
+function field(parent,label,id,value,placeholder){var wrapper=add(parent,"label",label,"small");var e=add(wrapper,"input",null,"field");e.id=id;e.value=value||"";e.placeholder=placeholder||"";e.autocomplete="off";return e;}
+function panel(where){return add(where,"section",null,"panel");}
+function error(msg){err.textContent=msg||"";err.className=msg?"notice error":"notice error hide";}
+function save(){try{if(session)sessionStorage.setItem(STORAGE,JSON.stringify(session));else sessionStorage.removeItem(STORAGE);}catch(e){}}
+function stored(){try{return JSON.parse(sessionStorage.getItem(STORAGE)||"null");}catch(e){return null;}}
+function validCode(c){return /^[A-HJ-NP-Z2-9]{6}$/.test(c);}
+function request(method,path,data,token,done){
+ var xhr=new XMLHttpRequest(),called=false;
+ function finish(e,v,status){if(called)return;called=true;done(e,v,status);}
+ xhr.open(method,path,true);xhr.timeout=12000;
+ if(token)xhr.setRequestHeader("Authorization","Bearer "+token);
+ if(data)xhr.setRequestHeader("Content-Type","application/json");
+ xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var v;try{v=JSON.parse(xhr.responseText);}catch(e){finish("Brak odpowiedzi serwera. Spróbuj ponownie.",null,xhr.status);return;}if(xhr.status>=200&&xhr.status<300)finish(null,v,xhr.status);else finish(v.error||"Błąd połączenia.",null,xhr.status);};
+ xhr.onerror=function(){finish("Brak połączenia z internetem.",null,0);};xhr.ontimeout=function(){finish("Serwer nie odpowiedział na czas.",null,0);};
+ try{xhr.send(data?JSON.stringify(data):null);}catch(e){finish("Nie można nawiązać połączenia.",null,0);}
 }
-result("JavaScript ES5 i DOM","dom","ok","Działa");
-result("WebSocket API","ws",typeof WebSocket==="function"?"ok":"no",typeof WebSocket==="function"?"Dostępne":"Brak");
-result("Proxy (wymagane przez Vue 3)","proxy",typeof Proxy==="function"?"ok":"no",typeof Proxy==="function"?"Dostępne":"Brak");
-result("Promise","promise",typeof Promise==="function"?"ok":"no",typeof Promise==="function"?"Dostępne":"Brak");
-result("Połączenie z CLASP","relay","wait","Nie sprawdzono");
-result("Odczyt i zapis CLASP","roundtrip","wait","Nie sprawdzono");
-by("agent").textContent=navigator.userAgent;
-var active=false;
-by("network").onclick=function(){
- if(active)return;active=true;this.disabled=true;var button=this;
- if(typeof WebSocket!=="function"){result("Połączenie z CLASP","relay","no","Brak WebSocket");active=false;button.disabled=false;return;}
- var socket,done=false;
- function finish(ok,detail){if(done)return;done=true;clearTimeout(timer);result("Połączenie z CLASP","relay",ok?"ok":"no",detail);if(socket){socket.onclose=null;try{socket.close();}catch(e){}}if(ok){checkClasp();}else{active=false;button.disabled=false;}}
- var timer=setTimeout(function(){finish(false,"Przekroczono czas 10 s");},10000);
- try{socket=new WebSocket("wss://relay.clasp.to");socket.onopen=function(){finish(true,"Otwarte połączenie WSS");};socket.onerror=function(){finish(false,"Błąd połączenia WSS");};socket.onclose=function(){finish(false,"Połączenie zamknięte");};}catch(e){finish(false,"Błąd: "+e.message);}
- function checkClasp(){
-  var script=document.createElement("script");var client=null;var sender=null;var ended=false;var off=null;var address="/party-arena-diagnostic/"+Date.now()+"-"+Math.random().toString(36).slice(2);
-  var timeout=setTimeout(function(){complete(false,"Brak odpowiedzi biblioteki lub serwera");},15000);
-  function complete(ok,detail){if(ended)return;ended=true;clearTimeout(timeout);result("Odczyt i zapis CLASP","roundtrip",ok?"ok":"no",detail);try{if(off)off();if(client)client.close();if(sender)sender.close();}catch(e){}active=false;button.disabled=false;}
-  script.src="https://cdn.jsdelivr.net/npm/@clasp-to/core@4.3.2/dist/index.global.js";script.onerror=function(){complete(false,"Nie załadowano biblioteki CLASP");};
-  script.onload=function(){if(ended)return;try{if(!window.CLASP||!CLASP.Clasp){complete(false,"Biblioteka nie uruchomiła się");return;}client=new CLASP.Clasp("wss://relay.clasp.to",{name:"party-arena-diagnostic",reconnect:false});
-   sender=new CLASP.Clasp("wss://relay.clasp.to",{name:"party-arena-diagnostic-sender",reconnect:false});client.connect().then(function(){if(ended)return;off=client.on(address,function(value){if(value==="test-pl")complete(true,"Odebrano komunikat z drugiego klienta");});return sender.connect();}).then(function(){setTimeout(function(){if(!ended){try{sender.set(address,"test-pl",{ttl:60,absolute:true});}catch(e){complete(false,"Błąd wysyłania");}}},500);}).catch(function(e){complete(false,"Błąd klienta CLASP");});
-  }catch(e){complete(false,"Niezgodność klienta: "+e.message);}};
-  document.head.appendChild(script);
- }
-};
-by("copy").onclick=function(){var out=[];for(var key in records){if(Object.prototype.hasOwnProperty.call(records,key))out.push(records[key]);}out.push(navigator.userAgent);by("report").textContent=out.join("\n");by("report").style.display="block";};
-var data=[["Które miasto jest stolicą Polski?",["Łódź","Warszawa","Kraków","Gdańsk"],1],["Ile minut ma półtorej godziny?",["60","75","90","120"],2],["Która planeta jest najbliżej Słońca?",["Wenus","Ziemia","Mars","Merkury"],3],["Jaki kolor powstaje po zmieszaniu niebieskiej i żółtej farby?",["Zielony","Fioletowy","Pomarańczowy","Czerwony"],0],["Kto napisał Pana Tadeusza?",["Juliusz Słowacki","Adam Mickiewicz","Henryk Sienkiewicz","Bolesław Prus"],1]];
-var index=0,score=0,locked=false;
-function render(){locked=false;by("score").textContent="Pytanie "+(index+1)+" z "+data.length+" · Punkty: "+score;by("question").textContent=data[index][0];by("feedback").textContent="";by("answers").textContent="";by("next").disabled=true;
- for(var i=0;i<data[index][1].length;i++){add(i);}
- function add(i){var b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=data[index][1][i];b.onclick=function(){if(locked)return;locked=true;if(i===data[index][2]){score++;by("feedback").textContent="Dobra odpowiedź!";}else{by("feedback").textContent="Prawidłowa odpowiedź: "+data[index][1][data[index][2]];}var buttons=by("answers").getElementsByTagName("button");for(var j=0;j<buttons.length;j++)buttons[j].disabled=true;by("next").disabled=false;by("next").focus();};by("answers").appendChild(b);}}
-by("next").onclick=function(){if(index+1<data.length){index++;render();by("answers").getElementsByTagName("button")[0].focus();}else{by("question").textContent="Koniec quizu: "+score+" / "+data.length;by("answers").textContent="";by("feedback").textContent="";by("score").textContent="";this.textContent="Zagraj ponownie";this.onclick=function(){location.reload();};}};
-document.addEventListener("keydown",function(e){var k=e.keyCode;if(k!==37&&k!==38&&k!==39&&k!==40)return;var a=document.getElementsByTagName("button"),b=[];for(var i=0;i<a.length;i++){if(!a[i].disabled&&a[i].offsetWidth)b.push(a[i]);}var pos=b.indexOf(document.activeElement);if(b.length){b[(pos<0?0:(pos+(k===37||k===38?-1:1)+b.length)%b.length)].focus();e.preventDefault();}});
-render();
+function path(op){return "/api/rooms/"+session.code+"/"+op;}
+function leave(){seq++;clearTimeout(pollTimer);session=null;state=null;lastKey="";pollBusy=false;actionBusy=false;save();error("");net.textContent="";showHome();}
+function enter(value){seq++;clearTimeout(pollTimer);session={code:value.state.code,token:value.token,role:value.state.role};save();state=null;lastKey="";apply(value.state);schedule(0);}
+function create(){if(actionBusy)return;actionBusy=true;error("");net.textContent="Tworzenie pokoju…";request("POST","/api/rooms",{},null,function(e,v){actionBusy=false;net.textContent="";if(e){error(e);return;}enter(v);});}
+function join(code,name){if(actionBusy)return;if(!validCode(code)){error("Wpisz poprawny kod pokoju (6 znaków).");return;}if(!name){error("Wpisz swój nick.");return;}actionBusy=true;error("");net.textContent="Dołączanie…";request("POST","/api/rooms/"+code+"/join",{name:name},null,function(e,v){actionBusy=false;net.textContent="";if(e){error(e);return;}enter(v);});}
+function action(b){if(!session||actionBusy)return;actionBusy=true;error("");var g=seq;request("POST",path("action"),b,session.token,function(e,v){if(g!==seq)return;actionBusy=false;if(e){error(e);return;}apply(v);});}
+function schedule(delay){clearTimeout(pollTimer);if(session)pollTimer=setTimeout(poll,delay);}
+function poll(){if(!session||pollBusy)return;pollBusy=true;var g=seq;request("GET",path("state"),null,session.token,function(e,v,status){if(g!==seq)return;pollBusy=false;if(e){net.textContent="Ponawiam połączenie…";if(status===401||status===404){leave();error(e);return;}}else{net.textContent="Połączono · pokój "+session.code;apply(v);}schedule(e?5000:(document.hidden?10000:state&&state.phase==="question"?(session.role==="host"?2500:4000):6000));});}
+function apply(v){if(state&&v.rev<state.rev)return;state=v;serverOffset=v.serverNow-Date.now();var key;
+ if(v.role==="host")key=v.rev+"";
+ else if(v.phase==="question")key=v.phase+"|"+v.roundId+"|"+JSON.stringify(v.me&&v.me.answer);
+ else key=v.phase+"|"+v.rev;
+ if(key!==lastKey){lastKey=key;render();}tick();}
+function tick(){var el=document.getElementById("clock");if(!el||!state)return;var left=Math.max(0,Math.ceil((state.deadline-Date.now()-serverOffset)/1000));el.textContent=left+" s";}
+setInterval(tick,250);
+function showHome(){document.body.className="";app.textContent="";var hero=add(app,"div",null,"hero");add(hero,"h2","Czas na wspólną grę.");add(hero,"p","Telewizor jest planszą, a telefony kontrolerami. Wybierz, jak chcesz grać.");
+ var cols=add(app,"div",null,"columns"),c1=add(cols,"div",null,"column"),c2=add(cols,"div",null,"column"),a=panel(c1),b=panel(c2);
+ add(a,"h3","Prowadź rozgrywkę");add(a,"p","Otwórz ten ekran na TV, utwórz pokój i wybierz grę.");btn(a,"Utwórz pokój",create,"full big","create");
+ add(b,"h3","Dołącz telefonem");var match=location.search.match(/[?&]join=([A-Za-z0-9]+)/);var ci=field(b,"Kod pokoju","joinCode",match?match[1].toUpperCase():"","ABC234");ci.className+=" code";ci.maxLength=6;var ni=field(b,"Twój nick","nickname","","np. Tomek");ni.maxLength=20;function go(){join(ci.value.trim().toUpperCase(),ni.value.trim());}btn(b,"Dołącz",go,"full big","join");ni.onkeydown=function(e){if(e.keyCode===13)go();};
+ var features=panel(app);add(features,"h3","Dostępne gry");add(features,"p","Quiz wiedzy · Strzel liczbę · Co wybiera większość? · Kto z nas?");
+ add(features,"p","Maks. 24 graczy na pokój w tej wersji.","small muted");}
+function board(where){var p=panel(where);add(p,"h3","Ranking imprezy");if(!state.players.length){add(p,"p","Czekamy na graczy…");return;}var sorted=state.players.slice().sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name);});for(var i=0;i<sorted.length;i++){var r=add(p,"div",null,"row");add(r,"span",(i+1)+". ","rank");add(r,"span",sorted[i].name+(state.me&&sorted[i].id===state.me.id?" (Ty)":""));add(r,"strong",sorted[i].score+" pkt");}}
+function ticket(where){var t=add(where,"div",null,"ticket");add(t,"p","KOD POKOJU","small");add(t,"div",state.code,"codeDisplay");add(t,"p","Otwórz ten sam adres na telefonie i wpisz kod.");var l=add(t,"a",location.origin+"/?join="+state.code,"small");l.href="/?join="+state.code;l.target="_blank";add(t,"p","Dołączyło: "+state.players.length+" / 24","good");var chips=add(t,"div",null,"chips");for(var i=0;i<state.players.length;i++)add(chips,"span",state.players[i].name,"chip");}
+function optionsSelect(where,caption,id,values,current,set){var label=add(where,"label",caption,"small");var sel=add(label,"select",null,"field");sel.id=id;for(var i=0;i<values.length;i++){var o=add(sel,"option",String(values[i]));o.value=values[i];}sel.value=String(current);sel.onchange=function(){set(Number(sel.value));};}
+function lobby(where){
+ if(state.role==="player"){var p=panel(where);add(p,"h2","Jesteś w grze, "+state.me.name+"!");add(p,"p","Prowadzący wybierze grę. Patrz na ekran telewizora.");board(where);return;}
+ var cols=add(where,"div",null,"columns"),a=add(cols,"div",null,"column"),b=add(cols,"div",null,"column"),p=panel(a);ticket(b);
+ add(p,"h2","Wybierz grę");
+ var keys=Object.keys(state.games);for(var i=0;i<keys.length;i++)gameButton(keys[i]);
+ function gameButton(k){var g=state.games[k],button=btn(p,g.name,function(){chosen=k;render();var el=document.getElementById("game-"+k);if(el)el.focus();},"game"+(k===chosen?" selected":""),"game-"+k);add(button,"small",g.description);}
+ optionsSelect(p,"Liczba rund","rounds",[5,8,10],count,function(v){count=v;});optionsSelect(p,"Czas na odpowiedź (s)","seconds",[20,30,45,60],seconds,function(v){seconds=v;});
+ btn(p,"Rozpocznij grę",function(){action({action:"start",mode:chosen,count:count,seconds:seconds});},"full big","start").disabled=state.players.length<(chosen==="who"?2:1);
+ if(!state.players.length)add(p,"p","Najpierw musi dołączyć co najmniej jeden gracz.","small");}
+function answer(v){action({action:"answer",roundId:state.roundId,value:v});}
+function question(where){var p=panel(where),q=state.question,top=add(p,"div");add(top,"span",state.game.name+" · "+(state.index+1)+"/"+state.total+" · "+q.category,"muted");var clock=add(top,"span","…","clock");clock.id="clock";add(p,"div",q.prompt,"question");
+ var isHost=state.role==="host",locked=!isHost&&state.me.answer!==null;
+ if(state.mode==="estimate"){if(isHost)add(p,"p","Gracze wpisują szacowaną wartość. Jednostka: "+q.unit+".");
+ else if(!locked){var n=field(p,"Wpisz liczbę ("+q.unit+")","estimate","","0");n.setAttribute("inputmode","decimal");function submit(){var raw=n.value.trim().replace(/\s/g,"").replace(",",".");if(!raw||!/^\d+(\.\d+)?$/.test(raw)){error("Podaj liczbę.");return;}answer(Number(raw));}btn(p,"Zatwierdź",submit,"full big","submit");n.onkeydown=function(e){if(e.keyCode===13)submit();};}}
+ else {for(var i=0;i<q.options.length;i++)option(i);function option(i){var label=(i+1)+". "+q.options[i];if(isHost){add(p,"div",label,"answer");}else{var b=btn(p,label,function(){answer(i);},"answer"+(locked&&state.me.answer===i?" correct":""),"answer-"+i);b.disabled=locked;}}}
+ if(isHost){add(p,"p","Odpowiedziało: "+state.answered+" / "+state.players.length,"good");btn(p,"Pokaż wyniki wcześniej",function(){action({action:"reveal"});},"secondary big","reveal");}
+ else if(locked)add(p,"p","Odpowiedź zapisana. Czekaj na wyniki.","good");}
+function reveal(where){var p=panel(where),q=state.question,r=state.result;add(p,"p",state.game.name+" · "+(state.index+1)+"/"+state.total,"muted");add(p,"div",q.prompt,"question");
+ if(state.mode==="estimate"){add(p,"h2","Prawidłowo: "+r.right+" "+q.unit,"good");var pmap={};for(var j=0;j<state.players.length;j++)pmap[state.players[j].id]=state.players[j].name;for(var j=0;j<r.answers.length;j++){var a=r.answers[j],row=add(p,"div",null,"row");add(row,"span",pmap[a.id]||"Gracz");add(row,"strong",a.value+" "+q.unit+(r.winners.indexOf(a.id)>=0?"  +100":""));}}
+ else{for(var i=0;i<q.options.length;i++){var yes=typeof r.right==="number"?r.right===i:r.right.indexOf(i)>=0;var line=add(p,"div",q.options[i]+" · "+r.counts[i]+" głosów","answer"+(yes?" correct":""));}}
+ if(state.me)add(p,"h3",r.winners.indexOf(state.me.id)>=0?"+100 punktów!":"Tym razem bez punktów.",r.winners.indexOf(state.me.id)>=0?"good":"");if(state.role==="host")btn(p,state.index+1===state.total?"Zakończ grę":"Następna runda",function(){action({action:"next"});},"big","next");
+ else add(p,"p","Czekaj na kolejną rundę.","muted");board(where);}
+function render(){if(!state)return;var focus=document.activeElement&&document.activeElement.id;document.body.className=state.role==="host"?"host":"";app.textContent="";var top=add(app,"div",null,"hostBar");add(top,"p",(state.role==="host"?"Prowadzący":"Gracz: "+state.me.name)+" · "+state.code);btn(top,"Wyjdź",function(){leave();},"ghost","leave");
+ if(state.phase==="lobby")lobby(app);
+ else if(state.phase==="question")question(app);
+ else if(state.phase==="reveal")reveal(app);
+ else if(state.phase==="finished"){var p=panel(app);add(p,"h2","Koniec gry!");add(p,"p","Punkty przechodzą do kolejnej gry w tym pokoju.");if(state.role==="host")btn(p,"Wybierz kolejną grę",function(){action({action:"lobby"});},"big","lobby");else add(p,"p","Prowadzący wybierze następną grę.");board(app);}
+ if(focus){var el=document.getElementById(focus);if(el&&!el.disabled)el.focus();}tick();}
+document.addEventListener("keydown",function(e){var k=e.keyCode;if(k!==37&&k!==38&&k!==39&&k!==40)return;var active=document.activeElement;if(active&&(active.tagName==="INPUT"||active.tagName==="SELECT"))return;var a=document.querySelectorAll("button,a,input,select"),b=[];for(var i=0;i<a.length;i++)if(!a[i].disabled&&a[i].offsetWidth)b.push(a[i]);var pos=b.indexOf(active);if(b.length){b[(pos<0?0:(pos+(k===37||k===38?-1:1)+b.length)%b.length)].focus();e.preventDefault();}});
+var old=stored(),requested=location.search.match(/[?&]join=([A-Za-z0-9]+)/);if(old&&typeof old.token==="string"&&validCode(old.code)&&(!requested||(old.role==="player"&&old.code===requested[1].toUpperCase()))){session=old;net.textContent="Odnawianie sesji…";schedule(0);}else{showHome();}
 })();
 </script></body></html>

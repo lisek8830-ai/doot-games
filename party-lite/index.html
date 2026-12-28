@@ -9,7 +9,7 @@ button,input,select{font:inherit}button{cursor:pointer;background:#c9f269;color:
 </style></head><body><main>
 <header><h1>Party Arena <span>PL</span></h1><a class="link small" href="/diagnostyka.html">Test TV</a></header>
 <div id="error" class="notice error hide" role="alert"></div><div id="net" class="status" aria-live="polite"></div><div id="app"></div>
-<footer class="footer">Wersja 0.1 · Bez konta · Pokoje wygasają po 8 godzinach. Używaj pseudonimu, nie danych osobowych. <a href="/LICENSE.txt">Licencja projektu bazowego</a></footer>
+<footer class="footer">Wersja 0.2 · Bez konta · Pokoje wygasają po 8 godzinach. Używaj pseudonimu, nie danych osobowych. <a href="/LICENSE.txt">Licencja projektu bazowego</a></footer>
 </main><script>
 (function(){
 "use strict";
@@ -38,11 +38,11 @@ function request(method,path,data,token,done){
 function path(op){return "/api/rooms/"+session.code+"/"+op;}
 function leave(){seq++;clearTimeout(pollTimer);session=null;state=null;lastKey="";pollBusy=false;actionBusy=false;save();error("");net.textContent="";showHome();}
 function enter(value){seq++;clearTimeout(pollTimer);session={code:value.state.code,token:value.token,role:value.state.role};save();state=null;lastKey="";apply(value.state);schedule(0);}
-function create(){if(actionBusy)return;actionBusy=true;error("");net.textContent="Tworzenie pokoju…";request("POST","/api/rooms",{},null,function(e,v){actionBusy=false;net.textContent="";if(e){error(e);return;}enter(v);});}
+function create(solo){if(actionBusy)return;actionBusy=true;error("");net.textContent=solo===true?"Uruchamianie gry solo…":"Tworzenie pokoju…";request("POST","/api/rooms",{solo:solo===true},null,function(e,v){actionBusy=false;net.textContent="";if(e){error(e);return;}enter(v);});}
 function join(code,name){if(actionBusy)return;if(!validCode(code)){error("Wpisz poprawny kod pokoju (6 znaków).");return;}if(!name){error("Wpisz swój nick.");return;}actionBusy=true;error("");net.textContent="Dołączanie…";request("POST","/api/rooms/"+code+"/join",{name:name},null,function(e,v){actionBusy=false;net.textContent="";if(e){error(e);return;}enter(v);});}
 function action(b){if(!session||actionBusy)return;actionBusy=true;error("");var g=seq;request("POST",path("action"),b,session.token,function(e,v){if(g!==seq)return;actionBusy=false;if(e){error(e);return;}apply(v);});}
 function schedule(delay){clearTimeout(pollTimer);if(session)pollTimer=setTimeout(poll,delay);}
-function poll(){if(!session||pollBusy)return;pollBusy=true;var g=seq;request("GET",path("state"),null,session.token,function(e,v,status){if(g!==seq)return;pollBusy=false;if(e){net.textContent="Ponawiam połączenie…";if(status===401||status===404){leave();error(e);return;}}else{net.textContent="Połączono · pokój "+session.code;apply(v);}schedule(e?5000:(document.hidden?10000:state&&state.phase==="question"?(session.role==="host"?2500:4000):6000));});}
+function poll(){if(!session||pollBusy)return;pollBusy=true;var g=seq;request("GET",path("state"),null,session.token,function(e,v,status){if(g!==seq)return;pollBusy=false;if(e){net.textContent="Ponawiam połączenie…";if(status===401||status===404){leave();error(e);return;}}else{net.textContent=session.role==="solo"?"Połączono · tryb solo":"Połączono · pokój "+session.code;apply(v);}schedule(e?5000:(document.hidden?10000:state&&state.phase==="question"?(session.role==="host"?2500:4000):6000));});}
 function apply(v){if(state&&v.rev<state.rev)return;state=v;serverOffset=v.serverNow-Date.now();var key;
  if(v.role==="host")key=v.rev+"";
  else if(v.phase==="question")key=v.phase+"|"+v.roundId+"|"+JSON.stringify(v.me&&v.me.answer);
@@ -52,16 +52,16 @@ function tick(){var el=document.getElementById("clock");if(!el||!state)return;va
 setInterval(tick,250);
 function showHome(){document.body.className="";app.textContent="";var hero=add(app,"div",null,"hero");add(hero,"h2","Czas na wspólną grę.");add(hero,"p","Telewizor jest planszą, a telefony kontrolerami. Wybierz, jak chcesz grać.");
  var cols=add(app,"div",null,"columns"),c1=add(cols,"div",null,"column"),c2=add(cols,"div",null,"column"),a=panel(c1),b=panel(c2);
- add(a,"h3","Prowadź rozgrywkę");add(a,"p","Otwórz ten ekran na TV, utwórz pokój i wybierz grę.");btn(a,"Utwórz pokój",create,"full big","create");
+ add(a,"h3","Prowadź rozgrywkę");add(a,"p","Otwórz ten ekran na TV, utwórz pokój i wybierz grę.");btn(a,"Utwórz pokój",function(){create(false);},"full big","create");add(a,"p","Chcesz tylko wypróbować gry? Zagraj z dwoma botami, bez drugiego urządzenia.","small");btn(a,"Zagraj sam",function(){create(true);},"full big secondary","solo");
  add(b,"h3","Dołącz telefonem");var match=location.search.match(/[?&]join=([A-Za-z0-9]+)/);var ci=field(b,"Kod pokoju","joinCode",match?match[1].toUpperCase():"","ABC234");ci.className+=" code";ci.maxLength=6;var ni=field(b,"Twój nick","nickname","","np. Tomek");ni.maxLength=20;function go(){join(ci.value.trim().toUpperCase(),ni.value.trim());}btn(b,"Dołącz",go,"full big","join");ni.onkeydown=function(e){if(e.keyCode===13)go();};
  var features=panel(app);add(features,"h3","Dostępne gry");add(features,"p","Quiz wiedzy · Strzel liczbę · Co wybiera większość? · Kto z nas?");
  add(features,"p","Maks. 24 graczy na pokój w tej wersji.","small muted");}
-function board(where){var p=panel(where);add(p,"h3","Ranking imprezy");if(!state.players.length){add(p,"p","Czekamy na graczy…");return;}var sorted=state.players.slice().sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name);});for(var i=0;i<sorted.length;i++){var r=add(p,"div",null,"row");add(r,"span",(i+1)+". ","rank");add(r,"span",sorted[i].name+(state.me&&sorted[i].id===state.me.id?" (Ty)":""));add(r,"strong",sorted[i].score+" pkt");}}
+function board(where){var p=panel(where);add(p,"h3","Ranking imprezy");if(!state.players.length){add(p,"p","Czekamy na graczy…");return;}var sorted=state.players.slice().sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name);});for(var i=0;i<sorted.length;i++){var r=add(p,"div",null,"row");add(r,"span",(i+1)+". ","rank");add(r,"span",sorted[i].name+(state.me&&sorted[i].id===state.me.id&&sorted[i].name!=="Ty"?" (Ty)":""));add(r,"strong",sorted[i].score+" pkt");}}
 function ticket(where){var t=add(where,"div",null,"ticket");add(t,"p","KOD POKOJU","small");add(t,"div",state.code,"codeDisplay");add(t,"p","Otwórz ten sam adres na telefonie i wpisz kod.");var l=add(t,"a",location.origin+"/?join="+state.code,"small");l.href="/?join="+state.code;l.target="_blank";add(t,"p","Dołączyło: "+state.players.length+" / 24","good");var chips=add(t,"div",null,"chips");for(var i=0;i<state.players.length;i++)add(chips,"span",state.players[i].name,"chip");}
 function optionsSelect(where,caption,id,values,current,set){var label=add(where,"label",caption,"small");var sel=add(label,"select",null,"field");sel.id=id;for(var i=0;i<values.length;i++){var o=add(sel,"option",String(values[i]));o.value=values[i];}sel.value=String(current);sel.onchange=function(){set(Number(sel.value));};}
 function lobby(where){
  if(state.role==="player"){var p=panel(where);add(p,"h2","Jesteś w grze, "+state.me.name+"!");add(p,"p","Prowadzący wybierze grę. Patrz na ekran telewizora.");board(where);return;}
- var cols=add(where,"div",null,"columns"),a=add(cols,"div",null,"column"),b=add(cols,"div",null,"column"),p=panel(a);ticket(b);
+ var cols=add(where,"div",null,"columns"),a=add(cols,"div",null,"column"),b=add(cols,"div",null,"column"),p=panel(a);if(state.role==="solo"){var info=panel(b);add(info,"h2","Tryb solo");add(info,"p","Grasz z dwoma botami. Wybierz dowolną grę i odpowiadaj na tym ekranie.");board(b);}else ticket(b);
  add(p,"h2","Wybierz grę");
  var keys=Object.keys(state.games);for(var i=0;i<keys.length;i++)gameButton(keys[i]);
  function gameButton(k){var g=state.games[k],button=btn(p,g.name,function(){chosen=k;render();var el=document.getElementById("game-"+k);if(el)el.focus();},"game"+(k===chosen?" selected":""),"game-"+k);add(button,"small",g.description);}
@@ -79,13 +79,13 @@ function question(where){var p=panel(where),q=state.question,top=add(p,"div");ad
 function reveal(where){var p=panel(where),q=state.question,r=state.result;add(p,"p",state.game.name+" · "+(state.index+1)+"/"+state.total,"muted");add(p,"div",q.prompt,"question");
  if(state.mode==="estimate"){add(p,"h2","Prawidłowo: "+r.right+" "+q.unit,"good");var pmap={};for(var j=0;j<state.players.length;j++)pmap[state.players[j].id]=state.players[j].name;for(var j=0;j<r.answers.length;j++){var a=r.answers[j],row=add(p,"div",null,"row");add(row,"span",pmap[a.id]||"Gracz");add(row,"strong",a.value+" "+q.unit+(r.winners.indexOf(a.id)>=0?"  +100":""));}}
  else{for(var i=0;i<q.options.length;i++){var yes=typeof r.right==="number"?r.right===i:r.right.indexOf(i)>=0;var line=add(p,"div",q.options[i]+" · "+r.counts[i]+" głosów","answer"+(yes?" correct":""));}}
- if(state.me)add(p,"h3",r.winners.indexOf(state.me.id)>=0?"+100 punktów!":"Tym razem bez punktów.",r.winners.indexOf(state.me.id)>=0?"good":"");if(state.role==="host")btn(p,state.index+1===state.total?"Zakończ grę":"Następna runda",function(){action({action:"next"});},"big","next");
+ if(state.me)add(p,"h3",r.winners.indexOf(state.me.id)>=0?"+100 punktów!":"Tym razem bez punktów.",r.winners.indexOf(state.me.id)>=0?"good":"");if(state.role==="host"||state.role==="solo")btn(p,state.index+1===state.total?"Zakończ grę":"Następna runda",function(){action({action:"next"});},"big","next");
  else add(p,"p","Czekaj na kolejną rundę.","muted");board(where);}
-function render(){if(!state)return;var focus=document.activeElement&&document.activeElement.id;document.body.className=state.role==="host"?"host":"";app.textContent="";var top=add(app,"div",null,"hostBar");add(top,"p",(state.role==="host"?"Prowadzący":"Gracz: "+state.me.name)+" · "+state.code);btn(top,"Wyjdź",function(){leave();},"ghost","leave");
+function render(){if(!state)return;var focus=document.activeElement&&document.activeElement.id;document.body.className=state.role==="host"?"host":"";app.textContent="";var top=add(app,"div",null,"hostBar");add(top,"p",state.role==="solo"?"Tryb solo · 2 boty":(state.role==="host"?"Prowadzący":"Gracz: "+state.me.name)+" · "+state.code);btn(top,"Wyjdź",function(){leave();},"ghost","leave");
  if(state.phase==="lobby")lobby(app);
  else if(state.phase==="question")question(app);
  else if(state.phase==="reveal")reveal(app);
- else if(state.phase==="finished"){var p=panel(app);add(p,"h2","Koniec gry!");add(p,"p","Punkty przechodzą do kolejnej gry w tym pokoju.");if(state.role==="host")btn(p,"Wybierz kolejną grę",function(){action({action:"lobby"});},"big","lobby");else add(p,"p","Prowadzący wybierze następną grę.");board(app);}
+ else if(state.phase==="finished"){var p=panel(app);add(p,"h2","Koniec gry!");add(p,"p","Punkty przechodzą do kolejnej gry w tym pokoju.");if(state.role==="host"||state.role==="solo")btn(p,"Wybierz kolejną grę",function(){action({action:"lobby"});},"big","lobby");else add(p,"p","Prowadzący wybierze następną grę.");board(app);}
  if(focus){var el=document.getElementById(focus);if(el&&!el.disabled)el.focus();}tick();}
 document.addEventListener("keydown",function(e){var k=e.keyCode;if(k!==37&&k!==38&&k!==39&&k!==40)return;var active=document.activeElement;if(active&&(active.tagName==="INPUT"||active.tagName==="SELECT"))return;var a=document.querySelectorAll("button,a,input,select"),b=[];for(var i=0;i<a.length;i++)if(!a[i].disabled&&a[i].offsetWidth)b.push(a[i]);var pos=b.indexOf(active);if(b.length){b[(pos<0?0:(pos+(k===37||k===38?-1:1)+b.length)%b.length)].focus();e.preventDefault();}});
 var old=stored(),requested=location.search.match(/[?&]join=([A-Za-z0-9]+)/);if(old&&typeof old.token==="string"&&validCode(old.code)&&(!requested||(old.role==="player"&&old.code===requested[1].toUpperCase()))){session=old;net.textContent="Odnawianie sesji…";schedule(0);}else{showHome();}

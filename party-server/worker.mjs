@@ -68,7 +68,7 @@ function codeGen(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",arr=crypto.get
 function json(value,status=200){return new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}
 function bad(message,status=400){return json({error:message},status);}
 async function body(req){const declared=Number(req.headers.get("content-length")||0);if(declared>4096)throw Error("Za duże żądanie.");const raw=await req.text();if(raw.length>4096)throw Error("Za duże żądanie.");const obj=JSON.parse(raw||"{}");if(!obj||typeof obj!=="object"||Array.isArray(obj))throw Error("Nieprawidłowe dane.");return obj;}
-function auth(req,s){const token=(req.headers.get("authorization")||"").replace(/^Bearer /,"");if(token===s.host)return {host:true};const p=s.players.find(p=>p.token===token);return p?{player:p}:null;}
+function auth(req,s){const token=(req.headers.get("authorization")||"").replace(/^Bearer /,"");if(token===s.host)return s.solo?{host:true,player:s.players.find(p=>!p.bot)}:{host:true};const p=s.players.find(p=>p.token===token);return p?{player:p}:null;}
 function resolve(s){
  if(s.phase!=="question")return;
  const q=s.rounds[s.index],entries=Object.entries(s.answers),counts=q.options.map(()=>0);
@@ -82,23 +82,32 @@ function resolve(s){
 }
 function snapshot(s,who){
  const p=who.player,q=s.rounds[s.index],active=["question","reveal"].includes(s.phase)&&q;
- return {code:s.code,rev:s.rev,phase:s.phase,mode:s.mode,game:s.mode?GAMES[s.mode]:null,games:GAMES,index:s.index,total:s.rounds.length,deadline:s.deadline,roundId:s.roundId||null,serverNow:Date.now(),players:s.players.map(({id,name,score})=>({id,name,score})),answered:Object.keys(s.answers).length,me:p?{id:p.id,name:p.name,score:p.score,answer:Object.prototype.hasOwnProperty.call(s.answers,p.id)?s.answers[p.id]:null}:null,role:who.host?"host":"player",question:active?{category:q.category,prompt:q.prompt,options:q.options,unit:q.unit||""}:null,result:s.phase==="reveal"?s.result:null};
+ return {code:s.code,rev:s.rev,phase:s.phase,mode:s.mode,game:s.mode?GAMES[s.mode]:null,games:GAMES,index:s.index,total:s.rounds.length,deadline:s.deadline,roundId:s.roundId||null,serverNow:Date.now(),players:s.players.map(({id,name,score,bot})=>({id,name,score,bot:!!bot})),answered:Object.keys(s.answers).length,me:p?{id:p.id,name:p.name,score:p.score,answer:Object.prototype.hasOwnProperty.call(s.answers,p.id)?s.answers[p.id]:null}:null,role:who.host?(who.player?"solo":"host"):"player",question:active?{category:q.category,prompt:q.prompt,options:q.options,unit:q.unit||""}:null,result:s.phase==="reveal"?s.result:null};
 }
-function beginRound(s){s.phase="question";s.roundId=tok();s.answers={};s.result=null;s.deadline=Date.now()+s.seconds*1000;s.rev++;}
+function beginRound(s){
+ s.phase="question";s.roundId=tok();s.answers={};s.result=null;s.deadline=Date.now()+s.seconds*1000;
+ if(s.solo){const q=s.rounds[s.index];for(const p of s.players.filter(p=>p.bot)){
+  if(s.mode==="estimate"){s.answers[p.id]=Math.max(0,Math.round(q.correct*(0.6+Math.random()*0.8)*1000)/1000);}
+  else if(s.mode==="quiz"){const wrong=q.options.map((_,i)=>i).filter(i=>i!==q.correct);s.answers[p.id]=Math.random()<0.5?q.correct:wrong[Math.floor(Math.random()*wrong.length)];}
+  else {s.answers[p.id]=Math.floor(Math.random()*q.options.length);}
+ }}
+ s.rev++;
+}
 export class PartyRoom extends DurableObject {
  async fetch(req){
  const op=new URL(req.url).pathname.slice(1);
  let b={};try{if(req.method==="POST")b=await body(req);}catch(e){return bad(e.message);}
  if(op==="create"&&req.method==="POST"){
   const now=Date.now();
-  const created=await this.ctx.storage.transaction(async tx=>{const old=await tx.get("room");if(old&&old.expires>now)return null;const host=tok();const s={code:b.code,host,expires:now+LIFE,players:[],phase:"lobby",mode:null,rounds:[],index:0,answers:{},result:null,seconds:30,deadline:0,rev:1};await tx.put("room",s);return {host,s};});
-  if(!created)return bad("Kod jest zajęty.",409);await this.ctx.storage.setAlarm(now+LIFE);return json({token:created.host,state:snapshot(created.s,{host:true})});
+  const created=await this.ctx.storage.transaction(async tx=>{const old=await tx.get("room");if(old&&old.expires>now)return null;const host=tok();const solo=b.solo===true;const players=solo?["Ty","Bot Ada","Bot Leon"].map((name,i)=>({id:tok().slice(0,12),token:tok(),name,score:0,bot:i!==0})):[];const s={code:b.code,host,solo,expires:now+LIFE,players,phase:"lobby",mode:null,rounds:[],index:0,answers:{},result:null,seconds:30,deadline:0,rev:1};await tx.put("room",s);return {host,s};});
+  if(!created)return bad("Kod jest zajęty.",409);await this.ctx.storage.setAlarm(now+LIFE);return json({token:created.host,state:snapshot(created.s,created.s.solo?{host:true,player:created.s.players[0]}:{host:true})});
  }
  return this.ctx.storage.transaction(async tx=>{
   const s=await tx.get("room");
   if(!s||s.expires<=Date.now())return bad("Nie znaleziono aktywnego pokoju.",404);
   if(s.phase==="question"&&Date.now()>=s.deadline){resolve(s);await tx.put("room",s);}
   if(op==="join"&&req.method==="POST"){
+   if(s.solo)return bad("To jest prywatny pokój treningowy.",403);
    const name=typeof b.name==="string"?b.name.trim().replace(/\s+/g," "):"";
    if(!name||name.length>20)return bad("Podaj nick: 1–20 znaków.");
    if(!["lobby","finished"].includes(s.phase))return bad("Poczekaj do końca gry.",409);
@@ -139,7 +148,8 @@ export default {async fetch(req,env){
  const u=new URL(req.url),path=u.pathname;
  if(!path.startsWith("/api/"))return env.ASSETS.fetch(req);
  if(path==="/api/rooms"&&req.method==="POST"){
-  for(let i=0;i<5;i++){const code=codeGen();const response=await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request("https://room/create",{method:"POST",body:JSON.stringify({code})}));if(response.status!==409)return response;}return bad("Nie udało się utworzyć pokoju. Spróbuj ponownie.",503);
+  let createBody;try{createBody=await body(req);}catch(e){return bad(e.message);}
+  for(let i=0;i<5;i++){const code=codeGen();const response=await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request("https://room/create",{method:"POST",body:JSON.stringify({code,solo:createBody.solo===true})}));if(response.status!==409)return response;}return bad("Nie udało się utworzyć pokoju. Spróbuj ponownie.",503);
  }
  const m=path.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{6})\/(join|state|action)$/);
  if(!m)return bad("Nieznana ścieżka.",404);

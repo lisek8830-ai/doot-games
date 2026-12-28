@@ -33,3 +33,21 @@ for(const mode of ["choice","who"]){current=await call("POST",base+"action",{act
 current=await call("POST",base+"action",{action:"start",mode:"quiz"},host);
 const expired=await storage.get("room");expired.deadline=Date.now()-1;await storage.put("room",expired);const timed=await call("GET",base+"state",undefined,pa);assert.equal(timed.body.phase,"reveal");
 console.log("PASS: creation, two players, host permissions, hidden correct answer, duplicate answer, stale round, scores, four games, five rounds, expiry timer.");
+const solo=await call("POST","/api/rooms",{solo:true});assert.equal(solo.status,200);assert.equal(solo.body.state.role,"solo");assert.equal(solo.body.state.players.length,3);assert.equal(solo.body.state.players.filter(p=>p.bot).length,2);
+const sb="/api/rooms/"+solo.body.state.code+"/",st=solo.body.token;
+assert.equal((await call("POST",sb+"join",{name:"Gość"})).status,403);
+for(const mode of ["quiz","estimate","choice","who"]){
+ let s=await call("POST",sb+"action",{action:"start",mode,count:5,seconds:30},st);
+ assert.equal(s.status,200);assert.equal(s.body.role,"solo");assert.equal(s.body.answered,2);
+ for(let i=0;i<5;i++){
+  const room=await rooms.get(solo.body.state.code).ctx.storage.get("room"),q=room.rounds[i];
+  const ans=mode==="quiz"||mode==="estimate"?q.correct:0;
+  let r=await call("POST",sb+"action",{action:"answer",value:ans,roundId:s.body.roundId},st);
+  assert.equal(r.status,200);assert.equal(r.body.phase,"reveal");assert.equal(r.body.result.answers.length,3);assert.equal(r.body.role,"solo");
+  if(mode==="quiz"||mode==="estimate")assert.ok(r.body.result.winners.includes(r.body.me.id));
+  s=await call("POST",sb+"action",{action:"next"},st);assert.equal(s.status,200);
+ }
+ assert.equal(s.body.phase,"finished");
+}
+assert.equal((await call("POST",sb+"action",{action:"lobby"},st)).body.phase,"lobby");
+console.log("PASS: solo room with two bots, privacy, four complete games, scoring, next round and lobby.");
